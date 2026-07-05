@@ -1,12 +1,12 @@
 {
   "name": "agent-andy",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "bin": {
     "agent-andy": "./src/main.js"
   },
   "scripts": {
-    "dev": " node ./src/main.js -p",
+    "dev": " node ./src/main.js",  
     "build": "vite build",
     "preview": "vite preview"
   },
