@@ -6,7 +6,7 @@
     "agent-andy": "./src/main.js"
   },
   "scripts": {
-    "dev": " node ./src/main.js",  
+    "dev": " node ./src/main.js",
     "build": "vite build",
     "preview": "vite preview"
   },
@@ -17,6 +17,7 @@
   "dependencies": {
     "@inquirer/prompts": "^8.5.2",
     "chalk": "^5.6.2",
+    "cheerio": "^1.2.0",
     "dotenv": "^17.4.2",
     "figlet": "^1.11.0",
     "nanospinner": "^1.2.2"

@@ -2,6 +2,8 @@ import os from "os";
 import fs from "fs";
 import path from "path";
 
+import * as cheerio from "cheerio";
+
 import { execSync } from "child_process";
 import "dotenv/config";
 
@@ -133,35 +135,84 @@ async function executeTool(name, args) {
 
   if (name === "WebSearch") {
    
-    const query = encodeURIComponent(args.query);
-    const numResults = args.num_results ?? 5;
+    const query = args.query;
+
+    if (!query || typeof query !== "string") {
+      return {
+        error: "Missing required field: query",
+        results: [],
+      };
+    }
+
+    const numResults = Math.min(args.num_results ?? 5, 10);
+
+    const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
 
     try {
-      const res = await fetch(`https://html.duckduckgo.com/html/?q=${query}`, {
-        headers: { "User-Agent": "Mozilla/5.0" },
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+        },
       });
+
       const html = await res.text();
 
-      // Minimal regex scrape — replace with proper parser / API for production
-      const resultRegex = /<a class="result__a"[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g;
-      const snippetRegex = /<a class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g;
+      const $ = cheerio.load(html);
 
-      const urls = [...html.matchAll(resultRegex)].map(m => ({
-        url: m[1],
-        title: m[2].replace(/<[^>]+>/g, "").trim(),
-      }));
-      const snippets = [...html.matchAll(snippetRegex)].map(m =>
-        m[1].replace(/<[^>]+>/g, "").trim()
-      );
+      const results = [];
 
-      const results = urls.slice(0, numResults).map((r, i) => ({
-        title: r.title,
-        url: r.url,
-        snippet: snippets[i] ?? "",
-      }));
-      return JSON.stringify(results, null, 2);
+      $(".result").each((_, el) => {
+        const titleEl = $(el).find(".result__a");
+
+        const title = titleEl.text().trim();
+        const link = titleEl.attr("href");
+
+        let snippet =
+          $(el).find(".result__snippet").text().trim() ||
+          $(el).find(".result__snippet__content").text().trim() ||
+          "";
+
+        if (title && link) {
+          results.push({
+            title,
+            url: link,
+            snippet,
+          });
+        }
+      });
+
+      // fallback protection 
+      if (results.length === 0) {
+        return {
+          query,
+          results: [
+            {
+              title: "No results found",
+              url: "",
+              snippet:
+                "DuckDuckGo returned no parseable results. Try a simpler query.",
+            },
+          ],
+        };
+      }
+
+      return {
+        query,
+        results: results.slice(0, numResults),
+      };
     } catch (err) {
-      return `ERROR: ${err.message}`;
+      return {
+        query,
+        error: err.message,
+        results: [
+          {
+            title: "Search error",
+            url: "",
+            snippet: "Failed to fetch search results.",
+          },
+        ],
+      };
     }
   }
 
