@@ -219,7 +219,7 @@ const tools = [
           },
           num_results: {
             type: "number",
-            description: "How many results to return. Defaults to 5.",
+            description: "How many results to return. Default is only 1.",
           },
         },
       },

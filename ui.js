@@ -82,7 +82,7 @@ export async function printBanner() {
     );
     console.log(line);
     console.log();
-  }, 3000);
+  }, 1000);
   
 }
 
